@@ -69,14 +69,35 @@ explosion — the actual reason long passwords work.
 
 ```bash
 pip install -r requirements.txt
+```
+
+### Option A — Web app (browser UI)
+
+```bash
+python app.py
+```
+
+Open **http://127.0.0.1:5000** in your browser. Walk through the same flow
+as the CLI, but with live-updating panels instead of terminal output:
+
+1. Pick a hash algorithm (try MD5 first, then bcrypt to feel the difference)
+2. Set a test password, click **Hash it**
+3. Choose dictionary, brute force, or both
+4. Watch attempts/sec tick up live
+5. See the **time-to-crack ruler** — same speed, longer password, watch the
+   marker slide from "instant" toward "millennia"
+
+### Option B — Terminal (CLI)
+
+```bash
 python main.py
 ```
 
-Walk through the prompts:
-1. Pick a hash algorithm (try MD5 first, then bcrypt to feel the difference)
-2. Set a test password — try `password1` first, then something like `xK9#mZq2!`
-3. Choose dictionary, brute force, or both
-4. Watch it crack (or not)
+Same engine, prompts instead of a browser. Useful for quick checks or
+scripting.
+
+Both interfaces share the exact same `core/` modules — no logic is
+duplicated, so a fix or tweak to the cracking engine applies to both.
 
 ---
 
@@ -91,6 +112,9 @@ cracklab/
 │   └── stats.py        # keyspace math, time/number formatting
 ├── wordlists/
 │   └── common_passwords.txt
+├── templates/
+│   └── index.html      # web UI (single page, polls for live progress)
+├── app.py              # Flask web app — job-based attack runner
 ├── main.py             # interactive CLI
 └── requirements.txt
 ```

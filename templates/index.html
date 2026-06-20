@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CRACKLAB — Password Cracking Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:        #0a0e0a;
+    --surface:   #11150f;
+    --raised:    #181d14;
+    --border:    #2a2f22;
+    --border-hi: #3a4030;
+
+    --text:      #e8e4d4;
+    --muted:     #6b6b5a;
+    --dim:       #383830;
+
+    --amber:      #ffb000;
+    --amber-dim:  rgba(255,176,0,.08);
+    --amber-mid:  rgba(255,176,0,.2);
+    --red:        #ff4444;
+    --red-dim:    rgba(255,68,68,.1);
+    --teal:       #00d9a3;
+    --teal-dim:   rgba(0,217,163,.1);
+
+    --mono: "JetBrains Mono", monospace;
+    --sans: "IBM Plex Sans", sans-serif;
+    --r: 3px;
+  }
+
+  *,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 20% 0%, rgba(255,176,0,.04), transparent 40%),
+      radial-gradient(circle at 80% 100%, rgba(0,217,163,.03), transparent 40%);
+  }
+
+  .wrap { max-width: 760px; margin: 0 auto; padding: 40px 20px 100px; }
+
+  /* ── Header ──────────────────────────────────────────────────────────── */
+  .hero { text-align: center; margin-bottom: 40px; }
+  .hero-icon {
+    font-family: var(--mono);
+    font-size: 2.2rem;
+    color: var(--amber);
+    text-shadow: 0 0 24px rgba(255,176,0,.4);
+  }
+  .hero h1 {
+    font-family: var(--mono);
+    font-size: 1.6rem;
+    letter-spacing: .08em;
+    margin: 8px 0 6px;
+    font-weight: 700;
+  }
+  .hero p {
+    color: var(--muted);
+    font-size: .85rem;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .hero .boundary {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 5px 14px;
+    border: 1px solid var(--border-hi);
+    border-radius: 20px;
+    font-family: var(--mono);
+    font-size: .68rem;
+    color: var(--teal);
+    background: var(--teal-dim);
+  }
+
+  /* ── Step cards ──────────────────────────────────────────────────────── */
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 22px 24px;
+    margin-bottom: 16px;
+    opacity: .35;
+    pointer-events: none;
+    filter: grayscale(.6);
+    transition: opacity .4s, filter .4s;
+  }
+  .step.active { opacity: 1; pointer-events: all; filter: none; }
+  .step.done   { opacity: .85; pointer-events: all; filter: none; }
+
+  .step-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .step-num {
+    font-family: var(--mono);
+    font-size: .72rem;
+    color: var(--amber);
+    border: 1px solid var(--amber);
+    background: var(--amber-dim);
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-title { font-family: var(--mono); font-size: .9rem; font-weight: 500; letter-spacing: .02em; }
+  .step-sub   { color: var(--muted); font-size: .78rem; margin-top: -10px; margin-bottom: 16px; margin-left: 32px; }
+
+  /* ── Algo cards ──────────────────────────────────────────────────────── */
+  .algo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 560px) { .algo-grid { grid-template-columns: 1fr; } }
+  .algo-card {
+    border: 1px solid var(--border);
+    background: var(--raised);
+    border-radius: var(--r);
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+  }
+  .algo-card:hover { border-color: var(--border-hi); }
+  .algo-card.selected { border-color: var(--amber); background: var(--amber-dim); }
+  .algo-card .name { font-family: var(--mono); font-weight: 700; font-size: .85rem; }
+  .algo-card .note { color: var(--muted); font-size: .7rem; margin-top: 4px; line-height: 1.4; }
+  .algo-card.selected .note { color: #cba968; }
+
+  /* ── Inputs ──────────────────────────────────────────────────────────── */
+  .input-row { display: flex; gap: 10px; }
+  input[type="text"], input[type="number"] {
+    flex: 1;
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    color: var(--text);
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: .85rem;
+    outline: none;
+    transition: border-color .2s;
+  }
+  input:focus { border-color: var(--amber); }
+  input::placeholder { color: var(--dim); }
+
+  .btn {
+    background: var(--amber);
+    color: #1a1305;
+    border: none;
+    border-radius: var(--r);
+    padding: 10px 18px;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: .8rem;
+    cursor: pointer;
+    letter-spacing: .03em;
+    transition: filter .15s, transform .1s;
+    white-space: nowrap;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.ghost {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border-hi);
+  }
+  .btn.ghost:hover { border-color: var(--amber); color: var(--amber); }
+
+  .hash-display {
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    font-family: var(--mono);
+    font-size: .72rem;
+    color: var(--teal);
+    word-break: break-all;
+    display: none;
+  }
+  .hash-display.show { display: block; }
+
+  /* ── Mode buttons ────────────────────────────────────────────────────── */
+  .mode-grid { display: flex; flex-direction: column; gap: 8px; }
+  .mode-card {
+    display: flex; justify-content: space-between; align-items: center;
+    border: 1px solid var(--border);
+    background: var(--raised);
+    border-radius: var(--r);
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+  }
+  .mode-card:hover { border-color: var(--border-hi); }
+  .mode-card.selected { border-color: var(--amber); background: var(--amber-dim); }
+  .mode-card .label { font-family: var(--mono); font-size: .82rem; font-weight: 500; }
+  .mode-card .desc  { color: var(--muted); font-size: .72rem; margin-top: 2px; }
+
+  /* ── Charset config ──────────────────────────────────────────────────── */
+  .charset-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; margin-bottom: 14px; }
+  .charset-pill {
+    border: 1px solid var(--border);
+    background: var(--raised);
+    border-radius: var(--r);
+    padding: 8px 10px;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: .72rem;
+    text-align: center;
+    transition: all .2s;
+  }
+  .charset-pill.selected { border-color: var(--amber); background: var(--amber-dim); color: var(--amber); }
+
+  .length-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .length-row label { font-size: .78rem; color: var(--muted); white-space: nowrap; }
+  input[type="range"] { flex: 1; accent-color: var(--amber); }
+  .length-val { font-family: var(--mono); color: var(--amber); font-weight: 700; min-width: 20px; text-align: center; }
+
+  .keyspace-preview {
+    font-family: var(--mono);
+    font-size: .72rem;
+    color: var(--muted);
+    margin-bottom: 14px;
+    padding: 8px 12px;
+    background: var(--bg);
+    border-radius: var(--r);
+    border: 1px solid var(--border);
+  }
+
+  /* ── Live progress ───────────────────────────────────────────────────── */
+  .progress-panel {
+    background: var(--bg);
+    border: 1px solid var(--amber);
+    border-radius: var(--r);
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: .78rem;
+  }
+  .progress-row { display: flex; justify-content: space-between; padding: 4px 0; }
+  .progress-row .k { color: var(--muted); }
+  .progress-row .v { color: var(--text); }
+  .progress-row .v.guess { color: var(--dim); }
+  .spinner {
+    display: inline-block;
+    width: 8px; height: 8px;
+    background: var(--amber);
+    border-radius: 50%;
+    margin-right: 6px;
+    animation: blink 1s infinite;
+  }
+  @keyframes blink { 50% { opacity: .2; } }
+
+  /* ── Result panel ────────────────────────────────────────────────────── */
+  .result-panel {
+    border-radius: var(--r);
+    padding: 18px;
+    font-family: var(--mono);
+  }
+  .result-panel.cracked { border: 1px solid var(--red); background: var(--red-dim); }
+  .result-panel.safe    { border: 1px solid var(--teal); background: var(--teal-dim); }
+  .result-title { font-size: 1rem; font-weight: 700; margin-bottom: 10px; }
+  .result-panel.cracked .result-title { color: var(--red); }
+  .result-panel.safe .result-title { color: var(--teal); }
+  .result-row { display: flex; justify-content: space-between; font-size: .78rem; padding: 3px 0; }
+  .result-row .k { color: var(--muted); }
+  .result-note { margin-top: 12px; font-size: .78rem; color: var(--muted); font-family: var(--sans); line-height: 1.5; }
+
+  /* ── Signature: time-to-crack ruler ──────────────────────────────────── */
+  .ruler-block { margin-top: 20px; }
+  .ruler-label { font-family: var(--mono); font-size: .75rem; color: var(--muted); margin-bottom: 10px; }
+  .ruler-track {
+    position: relative;
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--teal) 0%, var(--amber) 45%, var(--red) 100%);
+    margin: 24px 0 8px;
+  }
+  .ruler-marker {
+    position: absolute;
+    top: -10px;
+    width: 2px; height: 28px;
+    background: var(--text);
+    transform: translateX(-1px);
+    transition: left 1s cubic-bezier(.4,0,.2,1);
+  }
+  .ruler-marker::after {
+    content: attr(data-label);
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--mono);
+    font-size: .68rem;
+    color: var(--text);
+    white-space: nowrap;
+    background: var(--surface);
+    padding: 2px 6px;
+    border-radius: 3px;
+    border: 1px solid var(--border-hi);
+  }
+  .ruler-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: .62rem;
+    color: var(--dim);
+  }
+
+  .keyspace-table { width: 100%; margin-top: 18px; border-collapse: collapse; }
+  .keyspace-table th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: .65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .keyspace-table td {
+    font-family: var(--mono);
+    font-size: .76rem;
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .keyspace-table tr.current td { color: var(--amber); }
+  .keyspace-table tr.current { background: var(--amber-dim); }
+
+  /* ── Footer ──────────────────────────────────────────────────────────── */
+  .footer-note {
+    text-align: center;
+    margin-top: 32px;
+    color: var(--dim);
+    font-size: .7rem;
+    font-family: var(--mono);
+  }
+
+  .reset-link {
+    display: block;
+    text-align: center;
+    margin-top: 24px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: .76rem;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .reset-link:hover { color: var(--amber); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="hero-icon">&#9135;&#9135;&#9135;</div>
+    <h1>CRACKLAB</h1>
+    <p>Set a test password. We hash it locally — then crack only the hash, same way real attackers and pentesters do.</p>
+    <div class="boundary">&#9679; local only — no networking, no real targets</div>
+  </div>
+
+  <!-- STEP 1: Algorithm -->
+  <div class="step active" id="step1">
+    <div class="step-head"><div class="step-num">1</div><div class="step-title">Choose a hash algorithm</div></div>
+    <div class="step-sub">Speed here is the whole lesson — watch how it changes everything later.</div>
+    <div class="algo-grid" id="algoGrid"></div>
+  </div>
+
+  <!-- STEP 2: Password -->
+  <div class="step" id="step2">
+    <div class="step-head"><div class="step-num">2</div><div class="step-title">Set a test password</div></div>
+    <div class="step-sub">Try something weak first — e.g. "password1"</div>
+    <div class="input-row">
+      <input type="text" id="pwInput" placeholder="e.g. password1" />
+      <button class="btn" id="hashBtn">Hash it</button>
+    </div>
+    <div class="hash-display" id="hashDisplay"></div>
+  </div>
+
+  <!-- STEP 3: Mode -->
+  <div class="step" id="step3">
+    <div class="step-head"><div class="step-num">3</div><div class="step-title">Choose attack mode</div></div>
+    <div class="mode-grid" id="modeGrid">
+      <div class="mode-card" data-mode="dictionary">
+        <div><div class="label">Dictionary attack</div><div class="desc">Common passwords + human mutations (capitalization, leetspeak, trailing digits)</div></div>
+      </div>
+      <div class="mode-card" data-mode="bruteforce">
+        <div><div class="label">Brute force</div><div class="desc">Every character combination — shows the raw keyspace math</div></div>
+      </div>
+      <div class="mode-card" data-mode="both">
+        <div><div class="label">Both</div><div class="desc">Dictionary first, brute force if it survives</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4: Brute force config (conditionally shown) -->
+  <div class="step" id="step4" style="display:none">
+    <div class="step-head"><div class="step-num">4</div><div class="step-title">Configure brute force</div></div>
+    <div class="charset-grid" id="charsetGrid"></div>
+    <div class="length-row">
+      <label>Max length</label>
+      <input type="range" id="lengthSlider" min="1" max="{{ max_length }}" value="6" />
+      <div class="length-val" id="lengthVal">6</div>
+    </div>
+    <div class="keyspace-preview" id="keyspacePreview">—</div>
+    <button class="btn" id="startBruteBtn">Start brute force</button>
+  </div>
+
+  <!-- STEP 5: Live progress -->
+  <div class="step" id="step5" style="display:none">
+    <div class="step-head"><div class="step-num">5</div><div class="step-title">Cracking in progress</div></div>
+    <div class="progress-panel">
+      <div class="progress-row"><span class="k"><span class="spinner"></span>Method</span><span class="v" id="pMethod">—</span></div>
+      <div class="progress-row"><span class="k">Attempts</span><span class="v" id="pAttempts">0</span></div>
+      <div class="progress-row"><span class="k">Rate</span><span class="v" id="pRate">0 /sec</span></div>
+      <div class="progress-row"><span class="k">Elapsed</span><span class="v" id="pElapsed">0.0s</span></div>
+      <div class="progress-row"><span class="k">Trying</span><span class="v guess" id="pGuess">—</span></div>
+    </div>
+  </div>
+
+  <!-- STEP 6: Result -->
+  <div id="resultContainer"></div>
+
+  <!-- STEP 7: Keyspace lesson -->
+  <div id="keyspaceContainer"></div>
+
+  <div class="reset-link" id="resetLink" style="display:none">&#8634; Run another test</div>
+
+  <div class="footer-note">CRACKLAB — educational tool — operates only on hashes generated in this session</div>
+</div>
+
+<script>
+  const ALGOS    = {{ algos | tojson }};
+  const CHARSETS = {{ charsets | tojson }};
+
+  let state = {
+    algo: null,
+    password: null,
+    targetHash: null,
+    mode: null,
+    charset: 'lower+digits',
+    maxLength: 6,
+  };
+
+  // ── Step 1: Algorithm ──────────────────────────────────────────────────────
+
+  function renderAlgos() {
+    const grid = document.getElementById('algoGrid');
+    grid.innerHTML = ALGOS.map(a => `
+      <div class="algo-card" data-algo="${a.value}">
+        <div class="name">${a.label}</div>
+        <div class="note">${a.note}</div>
+      </div>`).join('');
+
+    grid.querySelectorAll('.algo-card').forEach(card => {
+      card.addEventListener('click', () => {
+        grid.querySelectorAll('.algo-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        state.algo = card.dataset.algo;
+        activateStep(2);
+      });
+    });
+  }
+
+  // ── Step 2: Hash ───────────────────────────────────────────────────────────
+
+  document.getElementById('hashBtn').addEventListener('click', async () => {
+    const pw = document.getElementById('pwInput').value.trim();
+    if (!pw || !state.algo) return;
+    state.password = pw;
+
+    const res = await fetch('/api/hash', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw, algo: state.algo }),
+    });
+    const data = await res.json();
+    state.targetHash = data.hash;
+
+    const hd = document.getElementById('hashDisplay');
+    hd.textContent = data.hash;
+    hd.classList.add('show');
+
+    markDone(2);
+    activateStep(3);
+  });
+
+  // ── Step 3: Mode ───────────────────────────────────────────────────────────
+
+  document.querySelectorAll('.mode-card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      state.mode = card.dataset.mode;
+      markDone(3);
+
+      // Clear any stale results from a previous run in this session
+      clearInterval(pollTimer);
+      document.getElementById('resultContainer').innerHTML = '';
+      document.getElementById('keyspaceContainer').innerHTML = '';
+      document.getElementById('resetLink').style.display = 'none';
+      document.getElementById('step5').style.display = 'none';
+      bothModeWaiting = false;
+
+      if (state.mode === 'dictionary') {
+        document.getElementById('step4').style.display = 'none';
+        runDictionary();
+      } else {
+        // bruteforce or both -> show charset config
+        document.getElementById('step4').style.display = 'block';
+        activateStep(4);
+        if (state.mode === 'both') runDictionaryThenPromptBrute();
+      }
+    });
+  });
+
+  // ── Step 4: Charset config ──────────────────────────────────────────────────
+
+  function renderCharsets() {
+    const grid = document.getElementById('charsetGrid');
+    grid.innerHTML = CHARSETS.map(c => `
+      <div class="charset-pill ${c.key === state.charset ? 'selected' : ''}" data-key="${c.key}">
+        ${c.key} <span style="color:var(--muted)">(${c.size})</span>
+      </div>`).join('');
+
+    grid.querySelectorAll('.charset-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        grid.querySelectorAll('.charset-pill').forEach(p => p.classList.remove('selected'));
+        pill.classList.add('selected');
+        state.charset = pill.dataset.key;
+        updateKeyspacePreview();
+      });
+    });
+  }
+
+  document.getElementById('lengthSlider').addEventListener('input', (e) => {
+    state.maxLength = parseInt(e.target.value);
+    document.getElementById('lengthVal').textContent = state.maxLength;
+    updateKeyspacePreview();
+  });
+
+  async function updateKeyspacePreview() {
+    const res = await fetch(`/api/keyspace?charset=${state.charset}&max_length=${state.maxLength}&rate=1000000`);
+    const data = await res.json();
+    document.getElementById('keyspacePreview').textContent =
+      `${data.total_combos_fmt} possible combinations to search`;
+  }
+
+  // ── Run dictionary ──────────────────────────────────────────────────────────
+
+  let pollTimer = null;
+  let bothModeWaiting = false;
+
+  async function runDictionary() {
+    document.getElementById('step5').style.display = 'block';
+    activateStep(5);
+    document.getElementById('pMethod').textContent = 'dictionary';
+
+    const res = await fetch('/api/attack', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target_hash: state.targetHash, algo: state.algo, mode: 'dictionary' }),
+    });
+    const { job_id } = await res.json();
+    pollJob(job_id);
+  }
+
+  function runDictionaryThenPromptBrute() {
+    bothModeWaiting = true;
+    runDictionary();
+  }
+
+  // ── Start brute force (manual button) ───────────────────────────────────────
+
+  document.getElementById('startBruteBtn').addEventListener('click', async () => {
+    document.getElementById('step5').style.display = 'block';
+    activateStep(5);
+    document.getElementById('pMethod').textContent = 'brute-force';
+
+    const res = await fetch('/api/attack', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        target_hash: state.targetHash, algo: state.algo, mode: 'bruteforce',
+        charset: state.charset, max_length: state.maxLength,
+      }),
+    });
+    const { job_id } = await res.json();
+    pollJob(job_id, true);
+  });
+
+  // ── Polling ───────────────────────────────────────────────────────────────
+
+  function pollJob(jobId, isBruteForce = false) {
+    clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      const res = await fetch(`/api/attack/${jobId}`);
+      const job = await res.json();
+
+      document.getElementById('pAttempts').textContent = job.attempts.toLocaleString();
+      document.getElementById('pRate').textContent = `${Math.round(job.rate).toLocaleString()} /sec`;
+      document.getElementById('pElapsed').textContent = `${job.elapsed.toFixed(1)}s`;
+      document.getElementById('pGuess').textContent = job.current_guess || '—';
+
+      if (job.status === 'done') {
+        clearInterval(pollTimer);
+        showResult(job, isBruteForce);
+      }
+    }, 200);
+  }
+
+  // ── Result ────────────────────────────────────────────────────────────────
+
+  function showResult(job, isBruteForce) {
+    const container = document.getElementById('resultContainer');
+    const cls = job.found ? 'cracked' : 'safe';
+
+    let html = `<div class="step done"><div class="result-panel ${cls}">`;
+    if (job.found) {
+      html += `
+        <div class="result-title">&#10003; CRACKED</div>
+        <div class="result-row"><span class="k">Password</span><span>${job.password}</span></div>
+        <div class="result-row"><span class="k">Method</span><span>${job.method}</span></div>
+        <div class="result-row"><span class="k">Attempts</span><span>${job.attempts.toLocaleString()}</span></div>
+        <div class="result-row"><span class="k">Time</span><span>${job.elapsed.toFixed(3)}s</span></div>
+        <div class="result-row"><span class="k">Rate</span><span>${Math.round(job.rate).toLocaleString()} /sec</span></div>`;
+      if (job.elapsed < 1) {
+        html += `<div class="result-note">That took under a second. "${state.password}" is a very weak password against this algorithm.</div>`;
+      }
+    } else {
+      html += `
+        <div class="result-title">&#10005; NOT CRACKED</div>
+        <div class="result-row"><span class="k">Method</span><span>${job.method}</span></div>
+        <div class="result-row"><span class="k">Attempts</span><span>${job.attempts.toLocaleString()}</span></div>
+        <div class="result-row"><span class="k">Time</span><span>${job.elapsed.toFixed(1)}s</span></div>
+        <div class="result-note">"${state.password}" resisted this attack within the tested keyspace/wordlist.</div>`;
+    }
+    html += `</div></div>`;
+    container.innerHTML = html;
+
+    document.getElementById('step5').style.display = 'none';
+    document.getElementById('resetLink').style.display = 'block';
+
+    // "both" mode: dictionary failed -> let them proceed to brute force config
+    if (bothModeWaiting && job.method === 'dictionary') {
+      bothModeWaiting = false;
+      if (!job.found) {
+        container.innerHTML += `<div class="step-sub" style="margin:14px 0 0 0">Dictionary didn't crack it — configure brute force below to keep going.</div>`;
+      } else {
+        document.getElementById('step4').style.display = 'none';
+      }
+      return; // step4 already visible
+    }
+
+    if (job.method === 'brute-force' && isBruteForce) {
+      showKeyspaceLesson(job);
+    }
+  }
+
+  // ── Keyspace lesson (signature visual) ───────────────────────────────────────
+
+  function secondsFromDuration(elapsed, attempts, rate) {
+    return rate > 0 ? rate : 1;
+  }
+
+  async function showKeyspaceLesson(job) {
+    const rate = job.rate || 1;
+    const res = await fetch(`/api/keyspace?charset=${state.charset}&max_length=${state.maxLength}&rate=${rate}`);
+    const data = await res.json();
+
+    const container = document.getElementById('keyspaceContainer');
+    const rowsHtml = data.rows.map((r, i) => `
+      <tr class="${i === 0 ? 'current' : ''}">
+        <td>${r.length}</td>
+        <td>${r.combos_fmt}</td>
+        <td>${r.time_fmt}</td>
+      </tr>`).join('');
+
+    container.innerHTML = `
+      <div class="step done">
+        <div class="step-head"><div class="step-num">&#128202;</div><div class="step-title">The math: same speed, longer password</div></div>
+        <div class="ruler-block">
+          <div class="ruler-label">Worst-case crack time at ${Math.round(rate).toLocaleString()} guesses/sec — length ${data.rows[0].length}</div>
+          <div class="ruler-track">
+            <div class="ruler-marker" id="rulerMarker" data-label="${data.rows[0].time_fmt}" style="left:0%"></div>
+          </div>
+          <div class="ruler-ticks"><span>instant</span><span>hours</span><span>years</span><span>millennia</span><span>&#8734;</span></div>
+        </div>
+        <table class="keyspace-table">
+          <thead><tr><th>Length</th><th>Combinations</th><th>Worst-case time</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>`;
+
+    // Position marker on log scale based on worst-case seconds for current length
+    const worstSeconds = data.total_combos / rate;
+    const pos = logPosition(worstSeconds);
+    requestAnimationFrame(() => {
+      document.getElementById('rulerMarker').style.left = `${pos}%`;
+    });
+  }
+
+  function logPosition(seconds) {
+    const minLog = -3;   // 0.001s
+    const maxLog = 25;   // ~10^25 seconds, far beyond any human timescale
+    const clamped = Math.max(seconds, 0.0001);
+    const logVal = Math.log10(clamped);
+    const pct = ((logVal - minLog) / (maxLog - minLog)) * 100;
+    return Math.min(Math.max(pct, 0), 100);
+  }
+
+  // ── Step activation helpers ──────────────────────────────────────────────────
+
+  function activateStep(n) {
+    const el = document.getElementById(`step${n}`);
+    el.classList.add('active');
+    el.style.display = 'block';
+    setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+  }
+
+  function markDone(n) {
+    document.getElementById(`step${n}`).classList.remove('active');
+    document.getElementById(`step${n}`).classList.add('done');
+  }
+
+  document.getElementById('resetLink').addEventListener('click', () => location.reload());
+
+  // ── Boot ──────────────────────────────────────────────────────────────────────
+
+  renderAlgos();
+  renderCharsets();
+  updateKeyspacePreview();
+</script>
+</body>
+</html>
